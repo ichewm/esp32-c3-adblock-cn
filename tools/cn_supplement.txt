@@ -1,0 +1,45 @@
+# CN supplement for tools/update_cn_blocklist.sh — hand-curated, one domain per line.
+#
+# Why this file exists: the aggregated sources (anti-AD, yhosts, EasyList China,
+# StevenBlack) deliberately stay at SUBDOMAIN granularity for big CN platforms
+# (a.tanx.com, extlog.snssdk.com, yk-ssp.ad.youku.com ...), so the apexes leak.
+# Every entry below is (a) live, (b) corroborated by at least one reputable list
+# or by the device's own traffic, and (c) checked to have no first-party use.
+# Verified 2026-12-08 against the running device. Keep it short and evidence-backed.
+
+# ---- HTTPDNS endpoints ----------------------------------------------------------
+# An HTTPDNS SDK resolves over HTTPS and never asks the LAN resolver, so nothing it
+# resolves can be filtered here. Blocking the endpoint makes the SDK fall back to the
+# system resolver (this device). anti-AD already ships the sibling
+# httpdns.ocloud.oppomobile.com; this is the newer HeyTap domain, seen live from an
+# OPPO phone on the LAN.
+httpdns.ocloud.heytapmobi.com
+
+# ---- Apex ad/telemetry domains of big platforms -------------------------------
+# Only apexes that other reputable lists already block somewhere are included.
+log.snssdk.com      # ByteDance SDK logging. anti-AD blocks 6 sibling *log.snssdk.com hosts;
+                    # the apex is in Hagezi Pro + Loyalsoldier category-ads-all.
+ad.youku.com        # Youku ad platform (anti-AD only has yk-ssp./cad./guanggaoad. subdomains).
+                    # In Hagezi Pro, Loyalsoldier and AdRules.
+
+# ---- Ad/tracking CDN --------------------------------------------------------------
+# Random-label subdomains (e.g. bbbhvqjhbiqhbij.jspcdn.cn) appear in live phone traffic.
+# Apex is listed by Loyalsoldier, AdRules and Hagezi Pro.
+jspcdn.cn
+
+# ---- Opt-in: video-portal ad endpoints (NOT enabled by default) -----------------
+# In no aggregated list. Blocking them removes pre-roll ad delivery on the free tier
+# but some players wait for the ad response before starting the video (black screen for
+# the ad duration, or a playback error). Uncomment one line at a time and test the app
+# for a day before keeping it.
+#ad.iqiyi.com
+#ad.le.com
+#ad.ifeng.com
+
+# ---- Deliberately NOT listed (verified, do not add) ------------------------------
+# yebinnet.com        CDN (杭州烨彬科技), Apple Music / App Store / IAP content partner in CN.
+#                     Blocking it breaks Apple Music and App Store downloads on iOS.
+# qiezibenpao.com     PCDN (节点之家云加速) used by video apps for P2P distribution.
+#                     Nuisance, not an ad; blocking can break playback in those apps.
+# ad.u.360.cn         NXDOMAIN (dead) as of 2026-12-08 — nothing to block.
+# ad.kuaishou.com     NXDOMAIN (dead) as of 2026-12-08.

@@ -7,8 +7,11 @@
 # 规则源策略（中国优先）:
 #   - anti-AD:   国内主力聚合列表（本身已合并大量国内外源，日更，国内直连可下载）
 #   - yhosts:    国内补充
-#   - EasyList China: 国内补充，只取 DNS 可表达的 ||domain^ 规则
+#   - EasyList China: 国内补充，只取 DNS 可表达的 ||domain^ 规则；加 --promote-third-party
+#                  后，||domain^$third-party 也提升为封顶域（~170 条国内广告网络：tanx.com、
+#                  mobads.baidu.com、miaozhen.com、mediav.com ...，否则永远进不了 DNS 列表）
 #   - StevenBlack: 国外基线（广告+恶意软件）。不要国外规则就注释掉这一行。
+#   - tools/cn_supplement.txt: 人工维护的补充（逐条带证据），只收聚合列表漏掉的活域名。
 # 下载用 python urllib（本地/CI 都不依赖 curl）；需要代理的机器走 https_proxy 环境变量。
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -52,7 +55,7 @@ for name, candidates in SOURCES:
         raise SystemExit(f'!! 所有镜像均失败: {name}')
 EOF
 
-python3 tools/build_blocklist.py data/blocklist.bin "$TMP"/*
+python3 tools/build_blocklist.py data/blocklist.bin "$TMP"/* tools/cn_supplement.txt --promote-third-party
 
 SIZE=$(stat -f%z data/blocklist.bin 2>/dev/null || stat -c%s data/blocklist.bin)
 if [ "$SIZE" -gt "$MAX_BYTES" ]; then

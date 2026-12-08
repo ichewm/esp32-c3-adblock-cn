@@ -57,7 +57,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           entries=$(( $(stat -c%s data/blocklist.bin) / 5 ))
-          notes="Auto-built $(date -u +%F) — ${entries} entries (anti-AD + yhosts + EasyList China + StevenBlack base). Pushed to Gitee dist branch."
+          notes="Auto-built $(date -u +%F) — ${entries} entries (anti-AD + yhosts + EasyList China with $third-party apex promotion + StevenBlack base + tools/cn_supplement.txt). Pushed to Gitee dist branch."
           if gh release view blocklist-cn >/dev/null 2>&1; then
             gh release edit blocklist-cn --notes "$notes"
           else

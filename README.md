@@ -110,6 +110,12 @@ un-blocks that exact entry — it can't carve a subdomain out of a blocked paren
 can't be downloaded the build stops instead of silently producing a smaller list
 (`--allow-missing` to override).
 
+`--promote-third-party` makes an exception for one modifier: `||domain^$third-party` (with or
+without a `domain=` exception list) becomes a plain block of `domain`. Such a rule marks a
+resource that only ever appears embedded on other sites, so there is no first-party use to
+break — this is what lifts the ~170 Chinese ad-network apexes from EasyList China
+(`tanx.com`, `mobads.baidu.com`, `miaozhen.com` …) into the CN build.
+
 ### WiFi setup (no re-flash needed)
 
 If it can't connect (or you never set `secrets.h`), it starts an open access point

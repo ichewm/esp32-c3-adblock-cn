@@ -19,10 +19,11 @@
 |---|---|---|---|
 | [anti-AD](https://anti-ad.net/domains.txt) | ~111k | ✅ 日更 | 国内主力聚合列表（源头在 [privacy-protection-tools/anti-AD](https://github.com/privacy-protection-tools/anti-AD)） |
 | [yhosts](https://github.com/VeleSila/yhosts) | ~6k | ❌ 需代理 | 国内补充 |
-| [EasyList China](https://easylist-downloads.adblockplus.org/easylistchina.txt) | ~8k | ❌ 需代理 | 只取 `||domain^` 规则，页面元素规则 DNS 用不上 |
+| [EasyList China](https://easylist-downloads.adblockplus.org/easylistchina.txt) | ~8k | ❌ 需代理 | 只取 `||domain^` 规则，页面元素规则 DNS 用不上；`||domain^$third-party`（~170 条国内广告网络顶域：tanx.com、mobads.baidu.com、miaozhen.com、mediav.com…）通过 `--promote-third-party` 提升为封顶域 |
 | [StevenBlack](https://github.com/StevenBlack/hosts) | ~47k 净增 | ❌ 需代理 | 国外基线（走代理浏览外网时用）；**纯国内就注释掉** |
+| [tools/cn_supplement.txt](../tools/cn_supplement.txt) | 4 | — | 人工维护、逐条带证据的补充：HTTPDNS 端点（逼 SDK 回退系统 DNS）、大平台只被子域覆盖的广告顶域。文件内同时记录了**刻意不封**的域名及原因（如 yebinnet.com 是 Apple 的国内 CDN） |
 
-合并去重后 **~161k 条 / ~807KB / 0 哈希碰撞**，分区容量约 186k 条。
+合并去重后 **~166.5k 条 / ~832KB / 0 哈希碰撞**，分区容量约 186k 条（预算 89%）。
 neohosts 已停更（404），AdGuard 中文过滤器对 DNS 无价值，均不采用。
 
 ## 托管与更新（Gitee 为主）

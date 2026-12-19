@@ -19,6 +19,8 @@ Checks:
   E3 own-host safety    our own host 404s stay 404 (no hijack)
   F  allowlist round    addallow -> forwarded; delallow -> graveyard again
   G  auth enforcement   mutating endpoint without credentials -> 401/403
+  G2 upload routes      bodyless no-cred POST /upload,/update -> 403, no reboot
+     (cn-2.4.0 crashed here: arduino-esp32 2.0.17 raw-POST path, web.upload() null)
   H  fog scheduler      high rate briefly -> counter advances; restores OFF
   I  heap sanity        free heap > 50KB
 """
@@ -70,6 +72,20 @@ def http_code(ip, path, host=None):
         return r.status
     except urllib.error.HTTPError as e:
         return e.code
+    except OSError:
+        return 0                   # connection dropped: the device crashed/rebooted mid-request
+
+
+def post_code(ip, path):
+    # exactly `curl -X POST http://ip/path`: no body, no content-type, no credentials
+    req = urllib.request.Request(f'http://{ip}{path}', data=b'', method='POST')
+    try:
+        r = urllib.request.urlopen(req, timeout=6)
+        return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except OSError:
+        return 0
 
 
 def main():
@@ -123,6 +139,16 @@ def main():
     except urllib.error.HTTPError as e:
         code = e.code
     check('G auth enforced', code in (401, 403), f'no-cred POST /addallow -> HTTP {code}')
+
+    # arduino-esp32 2.0.17 WebServer routes a NON-multipart POST to a route with an upload
+    # callback into its "raw" path, which calls the callback with web.upload() null -> panic
+    # + reboot, before any auth check. Fixed in cn-2.4.1 (content-type guard); this pins it.
+    total0 = stats(ip)['allowed'] + stats(ip)['blocked']
+    codes = [post_code(ip, p) for p in ('/upload', '/update')]
+    time.sleep(3)                      # a reboot + WiFi rejoin takes ~2-3s; give it time to show
+    total1 = stats(ip)['allowed'] + stats(ip)['blocked']
+    check('G2 upload-route POST', all(c == 403 for c in codes) and total1 >= total0,
+          f'bodyless no-cred POST /upload,/update -> HTTP {codes}; counters {total0}->{total1} (no reboot)')
 
     api(ip, 'setnoise?on=1&rate=20000')
     n0 = stats(ip)['noise']

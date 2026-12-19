@@ -45,7 +45,7 @@
 #ifndef UPSTREAM_DOH_URL
 #define UPSTREAM_DOH_URL "https://dns.alidns.com/dns-query"
 #endif
-static const char* FW_VER = "cn-2.4.0";   // shown in /stats.json (fw) — bump on changes
+static const char* FW_VER = "cn-2.4.1";   // shown in /stats.json (fw) — bump on changes
 static const IPAddress UPSTREAM(UPSTREAM_IP);
 static const uint16_t DNS_PORT = 53;
 static const char* BLOCKLIST_PATH = "/blocklist.bin";
@@ -710,6 +710,16 @@ static bool commitNewBlocklist() {
 }
 
 // ---------- OTA blocklist update (browser upload) ----------
+// arduino-esp32 2.0.17 WebServer: a NON-multipart POST to a route registered with an
+// upload callback (web.on(uri, HTTP_POST, fn, ufn)) is diverted into the library's
+// "raw body" path (Parsing.cpp: _currentHandler->canRaw() is true for any handler
+// with an upload fn), which invokes the upload callback with web.upload() still NULL —
+// only the multipart parser (_parseForm) ever allocates it. Dereferencing it panics and
+// reboots the device BEFORE any auth check runs, so an unauthenticated
+// `curl -X POST http://c3adblock.local/upload` from anywhere on the LAN rebooted the
+// resolver (reproduced 2026-12-19 on fw cn-2.4.0). Check the content type before
+// touching web.upload(); the raw path then falls through to handleUploadDone -> 403.
+static bool uploadIsMultipart() { return web.header("Content-Type").startsWith("multipart/"); }
 static bool upOk = false;
 static bool upAuthOk = false;
 static File upFile;
@@ -723,6 +733,7 @@ static void handleUploadDone() {
            upOk ? "ok" : "rejected: empty or size not a multiple of 5 (not a blocklist.bin?)");
 }
 static void handleUpload() {
+  if (!uploadIsMultipart()) return;          // non-multipart POST: library "raw" path, web.upload() is null
   HTTPUpload& u = web.upload();
   switch (u.status) {
     case UPLOAD_FILE_START:
@@ -882,6 +893,7 @@ static void handleFwUpdateDone() {
   if (ok) { delay(300); ESP.restart(); }
 }
 static void handleFwUpload() {
+  if (!uploadIsMultipart()) return;          // non-multipart POST: library "raw" path, web.upload() is null
   HTTPUpload& u = web.upload();
   if (u.status == UPLOAD_FILE_START) {
     fwAuthOk = web.header(CSRF_HEADER) == CSRF_VALUE && web.authenticate(WEB_USER, WEB_PASS);
@@ -1032,7 +1044,9 @@ void setup() {
                     "device on a network you don't fully control.");
 
   dnsServer.begin(DNS_PORT); upstreamCli.begin(0); noiseSock.begin(0);
-  { const char* hdrs[] = { CSRF_HEADER, "Host" }; web.collectHeaders(hdrs, 2); }  // CSRF for requireAuth(); Host for the graveyard 204 responder
+  // CSRF for requireAuth(); Host for the graveyard 204 responder; Content-Type for the
+  // multipart guard in handleUpload()/handleFwUpload() (web.header() only returns collected keys)
+  { const char* hdrs[] = { CSRF_HEADER, "Host", "Content-Type" }; web.collectHeaders(hdrs, 3); }
   web.on("/", []() { web.send_P(200, "text/html", PAGE); });
   web.on("/stats.json", handleStats);
   web.on("/ban", handleBan);
